@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antelación y cancelaciones hoteleras</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Código de color: un solo color de acento. Coral = cancelación (solo eso).
+   Todo lo demás en tinta y grises: tinta = dato principal (City Hotel, >90 días), gris = contexto (Resort, lo que llega). */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111418);--ink:light-dark(#1b1f24,#e9ecef);--mute:light-dark(#646b75,#9aa1ab);--rule:light-dark(#e4e7eb,#2a2f36);--soft:light-dark(#f4f5f7,#1a1e24);--gray:light-dark(#a7aeb8,#6c747f);--light:light-dark(#dde1e6,#353b44);--coral:light-dark(#d6453d,#ff7a6e)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Schibsted Grotesk",Inter,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);font-weight:800}
+h2{font-size:clamp(24px,2.8vw,32px);font-weight:800;margin-bottom:10px}
+p{margin:0 0 12px}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.wrap{max-width:920px;margin:0 auto}
+.lead{font-size:18px;color:var(--mute);max-width:62ch;margin-bottom:22px}
+.lead b{color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin:28px 0 0}
+.kpis div{border-top:1px solid var(--rule);padding-top:10px;font-size:14px;color:var(--mute)}
+.big{font-size:clamp(30px,3.6vw,42px);font-weight:800;color:var(--ink);display:block;white-space:nowrap}
+.kfoot{font-size:13px;color:var(--mute);margin-top:12px}
+.hero-fig{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:clamp(24px,4vw,48px);align-items:center;margin-top:34px}
+.waffle{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;width:100%}
+.waffle i{aspect-ratio:1;border-radius:3px;background:var(--light)}
+.waffle i.c{background:var(--coral)}
+.waffle i.h{background:linear-gradient(90deg,var(--coral) 50%,var(--light) 50%)}
+nav.toc{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule);display:flex;justify-content:center;gap:4px 20px;flex-wrap:wrap;padding:10px max(5vw,16px);font-size:13.5px}
+nav.toc a{color:var(--mute);text-decoration:none;padding:6px 0}
+nav.toc a:hover,nav.toc a:focus-visible{color:var(--ink)}
+section.ch{border-bottom:1px solid var(--rule)}
+.num{font-weight:600;color:var(--mute);font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+.note{font-size:14px;color:var(--mute)}
+.fig{position:relative;min-height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+svg text.m{fill:var(--mute)}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.ctrl button{font:500 14px Inter,sans-serif;min-height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.ctrl button:hover{border-color:var(--gray)}
+.ctrl button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--gray);outline-offset:2px}
+.kicker{font-family:"Schibsted Grotesk",sans-serif;font-weight:700;font-size:20px;margin:6px 0 4px}
+.bars{display:grid;gap:16px}
+.bar .lab{display:flex;justify-content:space-between;font-size:14.5px;margin-bottom:4px}
+.bar .lab b{white-space:nowrap}
+.track{height:38px;background:var(--soft);border-radius:4px;overflow:hidden;display:flex}
+.track span{display:block;height:100%;transition:width .6s ease}
+.track .k{background:var(--coral)}
+.track .o{background:var(--light)}
+.track .x{background:var(--ink)}
+.track .g{background:var(--light)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:10px 0 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.sm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 28px}
+.sm h3{font:600 14px Inter,sans-serif;margin:0 0 2px}
+.sm .fig{min-height:230px}
+details{margin-top:18px;border-top:1px solid var(--rule);padding-top:10px;font-size:15px;color:var(--mute)}
+details summary{cursor:pointer;font-weight:600;color:var(--ink);font-size:14px}
+details p{margin-top:10px;max-width:72ch}
+.tool{border:1px solid var(--rule);border-radius:8px;padding:clamp(18px,3vw,30px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
+.tool label{display:block;font-weight:600;font-size:15px;margin:0 0 6px}
+.tool .row{margin-bottom:16px}
+.res .big{color:var(--coral);font-size:clamp(48px,7vw,76px)}
+.ten{display:flex;gap:6px;margin:12px 0}
+.ten i{width:26px;height:26px;border-radius:3px;background:var(--light)}
+.ten i.c{background:var(--coral)}
+.res p{color:var(--mute);font-size:15px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,48px);margin-top:14px}
+.cols ul{margin:0;padding-left:20px}
+.cols li{margin-bottom:10px}
+.closing{font-family:"Schibsted Grotesk",sans-serif;font-weight:800;font-size:clamp(20px,2.4vw,26px);margin:28px 0 0;text-wrap:balance}
+footer{font-size:13.5px;color:var(--mute);border-top:1px solid var(--rule)}
+@media(max-width:760px){.hero-fig,.tool,.cols{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.sm{grid-template-columns:minmax(0,1fr)}.waffle{gap:3px}}
+@media(prefers-reduced-motion:reduce){.track span{transition:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Cuanto antes se reserva, más fácil es que la reserva no llegue</h1>
+  <p class="lead" style="margin-top:14px">Dos hoteles en Portugal (Lisboa y el Algarve), 117.395 reservas con llegada entre julio de 2015 y agosto de 2017. ¿Se puede saber de antemano cuáles se cancelarán?</p>
+  <div class="hero-fig">
+    <div>
+      <div class="waffle" id="waffle" role="img" aria-label="100 reservas: 37,5 canceladas"></div>
+      <p class="note" style="margin-top:10px">Cada casilla es 1 de cada 100 reservas. <b style="color:var(--coral)">En coral, las canceladas.</b></p>
+    </div>
+    <div>
+      <div class="kpis" style="grid-template-columns:minmax(0,1fr);margin:0">
+        <div><span class="big" style="color:var(--coral)">37,5 %</span>de las 117.395 reservas se canceló</div>
+        <div><span class="big">×4,3</span>más cancelación a 6-12 meses que en la última semana*</div>
+        <div><span class="big">49 %</span>de las cancelaciones viene de reservas hechas con más de 90 días*</div>
+      </div>
+      <p class="kfoot">* Sin las 14.586 reservas no reembolsables (capítulo 4). Sin ellas quedan 102.809 reservas y la tasa media es del 28,7 %.</p>
+    </div>
+  </div>
+</div></header>
+
+<nav class="toc" aria-label="Capítulos">
+  <a href="#antelacion">1. La antelación</a><a href="#impacto">2. Qué está en juego</a><a href="#robustez">3. ¿Se sostiene?</a><a href="#pista">4. ¿Y el origen?</a><a href="#peticiones">5. Señal de compromiso</a><a href="#prueba">6. Pruébalo</a><a href="#propuesta">7. Qué hacer</a>
+</nav>
+
+<section class="ch band" id="antelacion"><div class="wrap">
+  <div class="num">1 · La antelación</div>
+  <h2>Cada mes de margen hace la reserva más frágil</h2>
+  <p class="lead">La antelación se conoce el mismo día de la reserva, para cada cliente y en cualquier canal.</p>
+  <div class="ctrl" role="group" aria-label="Hotel" id="hsel"></div>
+  <div class="ctrl" role="group" aria-label="Subconjunto" id="ssel"></div>
+  <p class="kicker" id="ratio" aria-live="polite">De 9 % a 40 %: ×4,3</p>
+  <div class="fig" style="min-height:380px"><svg id="main" aria-label="Tasa de cancelación por tramo de antelación"></svg></div>
+  <p class="note" style="margin-top:10px">Por defecto, sin las 14.586 reservas no reembolsables: el 99 % figura como cancelado y distorsiona la tasa (lo explicamos en el capítulo 4). Sin ellas, la tasa media es del 28,7 %. Escala fija para poder comparar al cambiar de hotel o subconjunto. La línea discontinua marca el nivel de la última semana. El tramo de más de un año (1.264 reservas) queda fuera porque tiene pocos casos.</p>
+</div></section>
+
+<section class="ch band" id="impacto"><div class="wrap">
+  <div class="num">2 · Qué está en juego</div>
+  <h2>Las reservas lejanas son menos de 4 de cada 10, pero generan la mitad de las cancelaciones</h2>
+  <p class="lead">14.334 reservas canceladas, unas 62.400 noches y <b>unos 7 millones de euros que el hotel daba por ingresados</b> en algo más de dos años.</p>
+  <div class="bars">
+    <div class="bar"><div class="lab"><span>Reservas</span><b>38 % con más de 90 días</b></div><div class="track"><span class="x" style="width:38.2%"></span><span class="g" style="width:61.8%"></span></div></div>
+    <div class="bar"><div class="lab"><span>Cancelaciones</span><b>49 % con más de 90 días</b></div><div class="track"><span class="x" style="width:48.6%"></span><span class="g" style="width:51.4%"></span></div></div>
+  </div>
+  <div class="legend"><span><i style="background:var(--ink)"></i>Más de 90 días de antelación</span><span><i style="background:var(--light)"></i>90 días o menos</span></div>
+  <details>
+    <summary>Más detalle</summary>
+    <p>No son cancelaciones de última hora: la mitad avisa con más de 3 meses (solo el 9 % en la última semana y el 23 % en el último mes), y por eso a menudo se pueden revender. El riesgo está en otra parte: durante meses el hotel cuenta como ocupadas habitaciones que no lo estarán, y calcula sobre esa cifra la previsión, los precios y el overbooking.</p>
+    <p>Los ingresos son tarifa media por noches de las reservas canceladas, no pérdidas netas.</p>
+  </details>
+</div></section>
+
+<section class="ch band" id="robustez"><div class="wrap">
+  <div class="num">3 · ¿Se sostiene?</div>
+  <h2>La subida aparece en los dos hoteles y en todos los subconjuntos</h2>
+  <p class="lead">Con controles (hotel, origen, segmento, peticiones y cliente repetidor), <b>cada 100 días más de antelación multiplican por 1,75 las odds de cancelar.</b></p>
+  <div class="legend" style="margin:0 0 14px"><span><i style="background:var(--ink)"></i>City Hotel (Lisboa)</span><span><i style="background:var(--gray)"></i>Resort Hotel (Algarve)</span></div>
+  <div class="sm" id="sm"></div>
+  <p class="note" style="margin-top:14px">Tasa de cancelación por tramo de antelación, con la misma escala en los cuatro gráficos. El hotel urbano cancela siempre más que el vacacional.</p>
+</div></section>
+
+<section class="ch band" id="pista"><div class="wrap">
+  <div class="num">4 · ¿Y el origen del cliente?</div>
+  <h2>El origen del cliente pesa, pero la mitad de la diferencia venía de un grupo de reservas anómalo</h2>
+  <p class="lead">La explicación habitual es que el mercado nacional cancela más: Portugal, el 58 %; el resto, el 24 %. Pero 14.586 reservas «no reembolsables», casi todas portuguesas, se cancelan en un 99 %. <b>Quítalas y mira qué queda.</b></p>
+  <div class="ctrl" role="group" aria-label="Reservas incluidas">
+    <button id="nr1" aria-pressed="true">Todas las reservas</button>
+    <button id="nr0" aria-pressed="false">Sin «no reembolsables»</button>
+  </div>
+  <div class="bars" id="prt"></div>
+  <div class="legend"><span><i style="background:var(--coral)"></i>Canceladas</span><span><i style="background:var(--light)"></i>Llegaron</span></div>
+  <details>
+    <summary>Más detalle</summary>
+    <p>De las no reembolsables, el 97 % viene de Portugal y el 63 % son grupos. Según el artículo que describe los datos (Antonio, de Almeida y Nunes, 2019), «Non Refund» significa que antes de la llegada o de la cancelación se pagó el coste total de la estancia. Aun así, casi todas constan como canceladas por el cliente (solo 34 como no presentadas) y se anulan una mediana de 46 días después de reservar. El artículo no explica este patrón; encaja con bloques de grupo u operadores que pagan para asegurar plazas y luego las liberan. No es el comportamiento de un cliente individual, y por eso lo apartamos.</p>
+    <p>Sin ellas, la diferencia baja a 40 % frente a 23 %. No es una pista falsa: con controles, el origen portugués multiplica las odds de cancelar por 4,8, más que la antelación. Pero no sirve como palanca: un hotel no puede tratar distinto a un cliente por su pasaporte. La antelación, en cambio, permite políticas neutras que valen igual para todos.</p>
+    <p>467 reservas sin país registrado no entran en esta comparación.</p>
+  </details>
+</div></section>
+
+<section class="ch band" id="peticiones"><div class="wrap">
+  <div class="num">5 · Una señal de compromiso</div>
+  <h2>Con la misma antelación, quien pide algo cancela menos</h2>
+  <p class="lead">Una cuna, una planta alta, una cama de matrimonio… A 3-6 meses: <b>26 % frente a 43 %</b>. Es una señal, no una causa.</p>
+  <div class="ctrl" role="group" aria-label="Hotel" id="psel"></div>
+  <div class="fig"><svg id="dumb" aria-label="Cancelación con y sin peticiones especiales por tramo"></svg></div>
+  <div class="legend"><span><i style="background:var(--coral);border-radius:50%"></i>Sin peticiones</span><span><i style="border:2.5px solid var(--coral);border-radius:50%;width:14px;height:14px"></i>Con alguna petición</span></div>
+  <p class="note" style="margin-top:8px">Puede que quien ya está decidido a viajar sea quien pide cosas. En el Resort, a 6-12 meses, la diferencia desaparece.</p>
+</div></section>
+
+<section class="ch band" id="prueba"><div class="wrap">
+  <div class="num">6 · Pruébalo</div>
+  <h2>¿Cuánto riesgo tiene esta reserva?</h2>
+  <p class="lead">Elige una reserva tipo y mira qué pasó con las parecidas. Es una tasa observada, no una predicción.</p>
+  <div class="tool">
+    <div>
+      <div class="row"><label>¿Con cuánta antelación se hizo?</label><div class="ctrl" id="tt" role="group" aria-label="Tramo de antelación"></div></div>
+      <div class="row"><label>Hotel</label><div class="ctrl" id="th" role="group" aria-label="Hotel de la calculadora"></div></div>
+      <div class="row" style="margin:0"><label>¿Ha hecho alguna petición especial?</label><div class="ctrl" id="tp" role="group" aria-label="Petición especial"></div></div>
+    </div>
+    <div class="res" aria-live="polite">
+      <span class="big" id="rv">43 %</span>
+      <div class="ten" id="rten"></div>
+      <p id="rtx"></p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="propuesta"><div class="wrap">
+  <div class="num">7 · Qué hacer</div>
+  <h2>Gestionar el riesgo según la antelación, y escuchar las señales de compromiso</h2>
+  <div class="cols">
+    <div>
+      <p><b>Para la previsión</b></p>
+      <ul>
+        <li>Aplicar el overbooking por tramos de antelación, no con un porcentaje único.</li>
+        <li>Revisar cómo se registran las no reembolsables de grupo antes de usarlas en la previsión.</li>
+      </ul>
+    </div>
+    <div>
+      <p><b>Para el cliente</b></p>
+      <ul>
+        <li>En reservas a más de 90 días, reconfirmar a mitad de camino o pedir un pequeño depósito: cuanto antes se sepa, antes se revende.</li>
+        <li>Usar las peticiones especiales como señal de compromiso y facilitarlas desde la reserva.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="closing">Cuanto antes se reserva, más fácil es que la reserva no llegue: la antelación permite anticiparlo.</p>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <p><b>Lo que los datos no dicen.</b> Es una relación, no una causa: la antelación va unida al canal, al grupo y al tipo de viaje. Son solo dos hoteles, en Portugal, entre 2015 y 2017. El tramo de más de un año tiene pocos casos y queda fuera de los gráficos. El origen portugués sigue asociado a más cancelación con controles (odds ×4,8), pero no se usa como criterio de gestión.</p>
+  <p><b>Datos:</b> Antonio, de Almeida y Nunes (2019), «Hotel booking demand datasets», <i>Data in Brief</i> 22, 41-49, https://doi.org/10.1016/j.dib.2018.11.126. 119.390 reservas, 32 variables. <b>Limpieza</b> (notebook del curso): se quitan reservas con 5 o más adultos, niños o bebés, tarifas no positivas o de 1.000 € o más, y estancias de 0 noches o sin huéspedes: quedan 117.395. <b>Análisis</b> en R (ggplot2, ggstatsplot, regresión logística); visualización hecha a mano con HTML, CSS, JavaScript y SVG.</p>
+</div></footer>
+
+<script>
+{
+const T=["0-7 d","8-30 d","1-3 m","3-6 m","6-12 m"];
+const TL=["0-7 días","8-30 días","1-3 meses","3-6 meses","6-12 meses"];
+const S={
+ "Sin no reembolsables":{C:[[9932,.118],[11929,.286],[18453,.330],[14708,.360],[9256,.431]],R:[[8548,.062],[6224,.219],[8434,.311],[7509,.329],[6552,.354]]},
+ "Todas":{C:[[10012,.124],[12389,.312],[20649,.401],[18157,.481],[14190,.629]],R:[[8589,.065],[6258,.221],[8643,.327],[8147,.376],[7232,.414]]},
+ "Solo agencias online":{C:[[4862,.118],[7647,.345],[11744,.397],[9413,.431],[4880,.519]],R:[[3284,.065],[3204,.266],[4644,.399],[3802,.486],[2592,.566]]},
+ "Solo internacionales":{C:[[5696,.075],[8831,.251],[14252,.288],[11729,.322],[6756,.345]],R:[[3165,.028],[3517,.138],[5206,.191],[4853,.199],[4558,.194]]}
+};
+// [hotel][tramo] -> [ [n,tasa] sin petición, [n,tasa] con petición ]
+const P={C:[[[5765,.151],[4167,.072]],[[5911,.359],[6018,.214]],[[9542,.416],[8911,.238]],[[7747,.46],[6961,.249]],[[5085,.54],[4171,.299]]],
+ R:[[[5234,.072],[3314,.047]],[[3106,.263],[3118,.174]],[[4266,.362],[4168,.258]],[[3680,.379],[3829,.28]],[[3619,.355],[2933,.352]]]};
+const HN={A:"Los dos hoteles",C:"City Hotel (Lisboa)",R:"Resort Hotel (Algarve)"};
+const nf=new Intl.NumberFormat("es-ES");
+const pc=v=>Math.round(v*100)+" %";
+const comb=(a,b)=>{const n=a[0]+b[0];return [n,(a[0]*a[1]+b[0]*b[1])/n]};
+const pick=(rows,h)=>h==="A"?rows.C.map((c,i)=>comb(c,rows.R[i])):rows[h];
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const buttons=(el,opts,cur,on)=>{el.innerHTML=opts.map(([k,l])=>`<button data-k="${esc(k)}" aria-pressed="${k===cur}">${esc(l)}</button>`).join("");
+  el.onclick=e=>{const b=e.target.closest("button");if(!b)return;el.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));on(b.dataset.k)}};
+
+// portada: waffle
+document.getElementById("waffle").innerHTML=Array.from({length:100},(_,i)=>`<i class="${i<37?"c":i===37?"h":""}"></i>`).join("");
+
+// capítulo 1
+const PR={1:[["Portugal",47024,.581],["Internacional",69904,.238]],0:[["Portugal",32849,.402],["Internacional",69507,.234]]};
+const prt=document.getElementById("prt");
+const drawPrt=k=>{prt.innerHTML=PR[k].map(([l,n,t])=>`<div class="bar"><div class="lab"><span>${l} <span class="note">· ${nf.format(n)} reservas</span></span><b>${pc(t)} canceladas</b></div><div class="track"><span class="k" style="width:${t*100}%"></span><span class="o" style="width:${100-t*100}%"></span></div></div>`).join("")};
+drawPrt(1);
+["nr1","nr0"].forEach(id=>document.getElementById(id).onclick=e=>{document.querySelectorAll("#nr1,#nr0").forEach(b=>b.setAttribute("aria-pressed",b===e.currentTarget));drawPrt(id==="nr1"?1:0)});
+
+// capítulo 2: gráfico principal
+let mh="A",ms="Sin no reembolsables";
+const main=document.getElementById("main");
+const drawMain=()=>{
+  const W=main.clientWidth,H=main.clientHeight,m={t:28,r:8,b:52,l:44},iw=W-m.l-m.r,ih=H-m.t-m.b,max=.7;
+  const d=pick(S[ms],mh),bw=iw/5,gap=Math.min(28,bw*.26),narrow=W<520;
+  const y=v=>m.t+ih-v/max*ih;
+  let s=[0,.2,.4,.6].map(v=>`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${css("--rule")}"/><text class="m" x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${pc(v)}</text>`).join("");
+  s+=d.map(([n,t],i)=>{const x=m.l+i*bw+gap/2,w=bw-gap,hot=i===4||i===0;
+    return `<rect x="${x}" y="${y(t)}" width="${w}" height="${y(0)-y(t)}" rx="3" fill="${css(hot?"--coral":"--light")}"/>
+    <text x="${x+w/2}" y="${y(t)-8}" text-anchor="middle" font-weight="700" style="font-size:${narrow?13:16}px">${pc(t)}</text>
+    <text x="${x+w/2}" y="${H-m.b+20}" text-anchor="middle">${narrow?T[i]:TL[i]}</text>
+    <text class="m" x="${x+w/2}" y="${H-m.b+38}" text-anchor="middle">${narrow?"":nf.format(n)+" res."}</text>`}).join("");
+  // anotación: nivel de la última semana prolongado hasta 6-12 meses
+  const x0=m.l+gap/2+(bw-gap),x4=m.l+4*bw+gap/2,ya=y(d[0][1]),ratio=(d[4][1]/d[0][1]).toFixed(1).replace(".",",");
+  s+=`<line x1="${x0}" x2="${x4+(bw-gap)}" y1="${ya}" y2="${ya}" stroke="${css("--ink")}" stroke-dasharray="4 4" opacity=".6"/>
+    <text x="${x4+(bw-gap)/2}" y="${(ya+y(d[4][1]))/2+5}" text-anchor="middle" font-weight="800" style="font-size:${narrow?14:18}px">×${ratio}</text>`;
+  main.innerHTML=s;
+  document.getElementById("ratio").textContent=`De ${pc(d[0][1])} a ${pc(d[4][1])}: ×${ratio}`;
+};
+buttons(document.getElementById("hsel"),Object.entries(HN),mh,k=>{mh=k;drawMain()});
+buttons(document.getElementById("ssel"),Object.keys(S).map(k=>[k,k]),ms,k=>{ms=k;drawMain()});
+const roMain=new ResizeObserver(drawMain);roMain.observe(main);
+
+// capítulo 3: pequeños múltiplos
+const sm=document.getElementById("sm");
+const order=["Todas","Sin no reembolsables","Solo agencias online","Solo internacionales"];
+sm.innerHTML=order.map((k,i)=>`<div><h3>${k}</h3><div class="fig"><svg id="sm${i}"></svg></div></div>`).join("");
+const drawSm=()=>order.forEach((k,i)=>{
+  const s=document.getElementById("sm"+i),W=s.clientWidth,H=s.clientHeight,m={t:14,r:44,b:26,l:40},iw=W-m.l-m.r,ih=H-m.t-m.b,max=.7;
+  const x=j=>m.l+j*iw/4,y=v=>m.t+ih-v/max*ih;
+  let o=[0,.2,.4,.6].map(v=>`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${css("--rule")}"/><text class="m" x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${pc(v)}</text>`).join("");
+  o+=T.map((t,j)=>`<text class="m" x="${x(j)}" y="${H-6}" text-anchor="${j===0?"start":j===4?"end":"middle"}" style="font-size:11.5px">${t}</text>`).join("");
+  [["C","--ink"],["R","--gray"]].forEach(([h,c])=>{const d=S[k][h],col=css(c);
+    o+=`<polyline fill="none" stroke="${col}" stroke-width="2.5" points="${d.map((p,j)=>x(j)+","+y(p[1])).join(" ")}"/>`;
+    o+=d.map((p,j)=>`<circle cx="${x(j)}" cy="${y(p[1])}" r="4" fill="${col}"><title>${HN[h]}, ${TL[j]}: ${pc(p[1])} canceladas (${nf.format(p[0])} reservas)</title></circle>`).join("");
+    o+=`<text x="${x(4)+7}" y="${y(d[4][1])+4}" style="fill:${col};font-weight:700">${pc(d[4][1])}</text>`});
+  // anotación directa sobre el hallazgo del texto
+  if(k==="Solo internacionales"){const r=S[k].R,yy=y(r[3][1])+22;
+    o+=`<line x1="${x(2)}" x2="${x(4)}" y1="${yy-14}" y2="${yy-14}" stroke="${css("--gray")}" stroke-dasharray="3 3"/>
+      <text class="m" x="${x(3)}" y="${yy+2}" text-anchor="middle" style="font-size:12px;font-weight:600">Resort: se aplana desde 3 m</text>`}
+  s.innerHTML=o});
+const roSm=new ResizeObserver(drawSm);roSm.observe(sm);
+
+// capítulo 5: mancuernas
+let ph="A";const dumb=document.getElementById("dumb");
+const drawDumb=()=>{
+  const W=dumb.clientWidth,H=dumb.clientHeight,narrow=W<520,m={t:10,r:20,b:28,l:narrow?60:96},iw=W-m.l-m.r,rh=(H-m.t-m.b)/5,max=.6;
+  const x=v=>m.l+v/max*iw;
+  const rows=T.map((_,i)=>ph==="A"?[comb(P.C[i][0],P.R[i][0]),comb(P.C[i][1],P.R[i][1])]:P[ph][i]);
+  let o=[0,.2,.4,.6].map(v=>`<line x1="${x(v)}" x2="${x(v)}" y1="${m.t}" y2="${H-m.b}" stroke="${css("--rule")}"/><text class="m" x="${x(v)}" y="${H-8}" text-anchor="middle">${pc(v)}</text>`).join("");
+  o+=rows.map(([a,b],i)=>{const cy=m.t+rh*(i+.5);
+    return `<text x="${m.l-12}" y="${cy+4}" text-anchor="end">${narrow?T[i]:TL[i]}</text>
+    <line x1="${x(b[1])}" x2="${x(a[1])}" y1="${cy}" y2="${cy}" stroke="${css("--light")}" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="${x(a[1])}" cy="${cy}" r="7" fill="${css("--coral")}"><title>Sin peticiones: ${pc(a[1])} (${nf.format(a[0])} reservas)</title></circle>
+    <circle cx="${x(b[1])}" cy="${cy}" r="10" fill="none" stroke="${css("--coral")}" stroke-width="2.5"><title>Con alguna petición: ${pc(b[1])} (${nf.format(b[0])} reservas)</title></circle>
+    ${Math.abs(a[1]-b[1])<.02
+      ?`<text x="${x(Math.max(a[1],b[1]))+16}" y="${cy+4}" font-weight="700">${pc(a[1])}</text>
+    <text x="${x(Math.min(a[1],b[1]))-16}" y="${cy+4}" text-anchor="end" font-weight="600">sin diferencia</text>`
+      :`<text x="${x(Math.max(a[1],b[1]))+16}" y="${cy+4}" font-weight="700">${pc(a[1])}</text>
+    <text x="${x(Math.min(a[1],b[1]))-16}" y="${cy+4}" text-anchor="end" class="m">${pc(b[1])}</text>`}`}).join("");
+  dumb.innerHTML=o};
+buttons(document.getElementById("psel"),Object.entries(HN),ph,k=>{ph=k;drawDumb()});
+const roDumb=new ResizeObserver(drawDumb);roDumb.observe(dumb);
+
+// capítulo 6: calculadora
+// la antelación se elige por tramos: son los mismos grupos de los gráficos y no hay más detalle en los datos agregados
+let th="C",tp="0",ti="3";
+const drawTool=()=>{const i=+ti,[n,t]=P[th][i][+tp],base=P[th][0][+tp][1],k=Math.round(t*10);
+  document.getElementById("rv").textContent=pc(t);
+  document.getElementById("rten").innerHTML=Array.from({length:10},(_,j)=>`<i class="${j<k?"c":""}"></i>`).join("");
+  document.getElementById("rtx").textContent=`De ${nf.format(n)} reservas parecidas (${HN[th]}, ${TL[i]}, ${tp==="1"?"con":"sin"} petición), se canceló el ${pc(t)}: unas ${k} de cada 10. Con 0-7 días de antelación habría sido el ${pc(base)}.`};
+buttons(document.getElementById("th"),[["C","City Hotel"],["R","Resort Hotel"]],th,k=>{th=k;drawTool()});
+buttons(document.getElementById("tp"),[["0","No"],["1","Sí"]],tp,k=>{tp=k;drawTool()});
+buttons(document.getElementById("tt"),TL.map((l,i)=>[String(i),l]),ti,k=>{ti=k;drawTool()});
+drawTool();
+
+const mq=matchMedia("(prefers-color-scheme: dark)");
+const redraw=()=>{drawMain();drawSm();drawDumb()};
+mq.addEventListener("change",redraw);
+new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+}
+</script>
+</body>
+</html>
